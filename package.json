@@ -1,0 +1,10 @@
+{
+  "name": "divergent-strategy-sql-perf-fixture",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "bench": "tsx src/queries.bench.ts"
+  }
+}
