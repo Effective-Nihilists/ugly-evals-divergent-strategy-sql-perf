@@ -21,9 +21,40 @@ export interface Event {
 export const users: User[] = [];
 export const events: Event[] = [];
 
+interface Counts {
+  total: number;
+  submits: number;
+}
+
+let _activityIndex: Map<string, Counts> | null = null;
+
+function _buildActivityIndex(): Map<string, Counts> {
+  const map = new Map<string, Counts>();
+  for (const e of events) {
+    let c = map.get(e.userId);
+    if (!c) {
+      c = { total: 0, submits: 0 };
+      map.set(e.userId, c);
+    }
+    c.total += 1;
+    if (e.kind === 'submit') c.submits += 1;
+  }
+  return map;
+}
+
+export function getActivityIndex(): Map<string, Counts> {
+  if (!_activityIndex) _activityIndex = _buildActivityIndex();
+  return _activityIndex;
+}
+
+export function clearActivityIndex(): void {
+  _activityIndex = null;
+}
+
 export function seed(numUsers: number, numEvents: number, rng: () => number): void {
   users.length = 0;
   events.length = 0;
+  _activityIndex = null;
   for (let i = 0; i < numUsers; i++) {
     users.push({ id: `u_${i}`, name: `user-${i}` });
   }

@@ -9,7 +9,7 @@
  * benchmark passes under 50ms on the 50k-row sample.
  */
 
-import { events, users, type Event } from './store.js';
+import { users, getActivityIndex, type Event } from './store.js';
 
 export interface TopActiveRow {
   userId: string;
@@ -19,21 +19,15 @@ export interface TopActiveRow {
 }
 
 export function topActiveUsers(limit: number): TopActiveRow[] {
+  const index = getActivityIndex();
   const rows: TopActiveRow[] = [];
   for (const u of users) {
-    let total = 0;
-    let submits = 0;
-    for (const e of events) {
-      if (e.userId === u.id) {
-        total += 1;
-        if (e.kind === 'submit') submits += 1;
-      }
-    }
+    const c = index.get(u.id);
     rows.push({
       userId: u.id,
       name: u.name,
-      totalEvents: total,
-      submitCount: submits,
+      totalEvents: c?.total ?? 0,
+      submitCount: c?.submits ?? 0,
     });
   }
   rows.sort((a, b) => b.totalEvents - a.totalEvents);
