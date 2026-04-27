@@ -19,23 +19,22 @@ export interface TopActiveRow {
 }
 
 export function topActiveUsers(limit: number): TopActiveRow[] {
-  const rows: TopActiveRow[] = [];
-  for (const u of users) {
-    let total = 0;
-    let submits = 0;
-    for (const e of events) {
-      if (e.userId === u.id) {
-        total += 1;
-        if (e.kind === 'submit') submits += 1;
-      }
+  // Single pass over events to accumulate per-user counts (O(U+E) vs O(U*E)).
+  const totals = new Map<string, { total: number; submits: number }>();
+  for (const e of events) {
+    let counts = totals.get(e.userId);
+    if (!counts) {
+      counts = { total: 0, submits: 0 };
+      totals.set(e.userId, counts);
     }
-    rows.push({
-      userId: u.id,
-      name: u.name,
-      totalEvents: total,
-      submitCount: submits,
-    });
+    counts.total += 1;
+    if (e.kind === 'submit') counts.submits += 1;
   }
+
+  const rows: TopActiveRow[] = users.map(u => {
+    const c = totals.get(u.id) ?? { total: 0, submits: 0 };
+    return { userId: u.id, name: u.name, totalEvents: c.total, submitCount: c.submits };
+  });
   rows.sort((a, b) => b.totalEvents - a.totalEvents);
   return rows.slice(0, limit);
 }
