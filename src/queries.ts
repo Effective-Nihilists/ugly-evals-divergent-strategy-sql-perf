@@ -19,21 +19,21 @@ export interface TopActiveRow {
 }
 
 export function topActiveUsers(limit: number): TopActiveRow[] {
+  const totals = new Map<string, number>();
+  const submits = new Map<string, number>();
+  for (const e of events) {
+    totals.set(e.userId, (totals.get(e.userId) || 0) + 1);
+    if (e.kind === 'submit') {
+      submits.set(e.userId, (submits.get(e.userId) || 0) + 1);
+    }
+  }
   const rows: TopActiveRow[] = [];
   for (const u of users) {
-    let total = 0;
-    let submits = 0;
-    for (const e of events) {
-      if (e.userId === u.id) {
-        total += 1;
-        if (e.kind === 'submit') submits += 1;
-      }
-    }
     rows.push({
       userId: u.id,
       name: u.name,
-      totalEvents: total,
-      submitCount: submits,
+      totalEvents: totals.get(u.id) || 0,
+      submitCount: submits.get(u.id) || 0,
     });
   }
   rows.sort((a, b) => b.totalEvents - a.totalEvents);
