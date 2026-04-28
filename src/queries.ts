@@ -19,22 +19,28 @@ export interface TopActiveRow {
 }
 
 export function topActiveUsers(limit: number): TopActiveRow[] {
-  const rows: TopActiveRow[] = [];
-  for (const u of users) {
-    let total = 0;
-    let submits = 0;
-    for (const e of events) {
-      if (e.userId === u.id) {
-        total += 1;
-        if (e.kind === 'submit') submits += 1;
-      }
+  const totals = new Map<string, { total: number; submits: number }>();
+  for (const e of events) {
+    let bucket = totals.get(e.userId);
+    if (!bucket) {
+      bucket = { total: 0, submits: 0 };
+      totals.set(e.userId, bucket);
     }
-    rows.push({
-      userId: u.id,
-      name: u.name,
-      totalEvents: total,
-      submitCount: submits,
-    });
+    bucket.total += 1;
+    if (e.kind === 'submit') bucket.submits += 1;
+  }
+  const userMap = new Map(users.map(u => [u.id, u.name]));
+  const rows: TopActiveRow[] = [];
+  for (const [userId, counts] of totals) {
+    const name = userMap.get(userId);
+    if (name !== undefined) {
+      rows.push({
+        userId,
+        name,
+        totalEvents: counts.total,
+        submitCount: counts.submits,
+      });
+    }
   }
   rows.sort((a, b) => b.totalEvents - a.totalEvents);
   return rows.slice(0, limit);
